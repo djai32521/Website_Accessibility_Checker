@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹사이트 접근성·성능 점검기 — Google AI Studio(Gemini)로 만든 무료 웹 감사 도구</title>
+<meta name="description" content="HTML을 붙여넣으면 접근성(WCAG)·성능·모범 사례·SEO 40여 개 항목을 브라우저에서 점검하고, Gemini가 우선순위별 수정 코드와 고친 HTML을 제안하는 무료 웹앱. 설치·서버 없음.">
+<meta name="keywords" content="웹 접근성 검사, 웹접근성 점검, WCAG, 명도 대비, SEO 점검, 웹 성능, Lighthouse, Google AI Studio, Gemini API, accessibility checker">
+<link rel="canonical" href="https://djai32521.github.io/Website_Accessibility_Checker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="웹사이트 접근성·성능 점검기 — Gemini가 고쳐 주는 웹 감사">
+<meta property="og:description" content="HTML 붙여넣기 → 4개 영역 점수 → 문제 요소 하이라이트 → AI 수정 코드 → 다시 점검. 무료, 설치 없음.">
+<meta property="og:url" content="https://djai32521.github.io/Website_Accessibility_Checker/">
+<meta property="og:image" content="https://djai32521.github.io/Website_Accessibility_Checker/og.png">
+<meta name="theme-color" content="#0b5cad">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♿</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"웹사이트 접근성·성능 점검기 (Website Accessibility Checker)","url":"https://djai32521.github.io/Website_Accessibility_Checker/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"HTML을 접근성·성능·모범 사례·SEO 기준으로 점검하고 Google Gemini API가 수정 코드를 제안하는 웹앱"}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">본문 바로가기</a>
+<header class="top">
+  <div class="brand"><span class="logo" aria-hidden="true">♿</span><div><b data-i18n="appName"></b><small data-i18n="tagline"></small></div></div>
+  <div class="tools">
+    <button id="langBtn" class="ghost" type="button" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" type="button" data-i18n="apiKey"></button>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1 data-i18n="heroTitle"></h1>
+    <p data-i18n="heroSub"></p>
+  </section>
+
+  <div class="grid2 top2">
+    <section class="card" aria-labelledby="inTitle">
+      <h2 id="inTitle" class="vh">Input</h2>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab on" data-tab="paste" type="button" data-i18n="tabPaste"></button>
+        <button role="tab" class="tab" data-tab="file" type="button" data-i18n="tabFile"></button>
+        <button role="tab" class="tab" data-tab="url" type="button" data-i18n="tabUrl"></button>
+      </div>
+      <div class="pane" data-pane="paste">
+        <label for="html" class="vh">HTML</label>
+        <textarea id="html" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+      <div class="pane" data-pane="file" hidden>
+        <p class="muted" data-i18n="fileHelp"></p>
+        <input type="file" id="file" accept=".html,.htm,text/html" hidden>
+        <button id="fileBtn" class="ghost" type="button" data-i18n="fileBtn"></button>
+      </div>
+      <div class="pane" data-pane="url" hidden>
+        <div class="row"><label for="url" class="vh">URL</label><input id="url" type="url" placeholder="https://…"><button id="urlBtn" class="ghost" type="button" data-i18n="urlBtn"></button></div>
+        <button id="urlEx" class="linkish" type="button" data-i18n="urlExample"></button>
+        <p class="warn" data-i18n="urlHelp"></p>
+      </div>
+      <div class="row actions">
+        <button id="runBtn" class="primary" type="button" data-i18n="run"></button>
+        <button id="badBtn" class="ghost sm" type="button" data-i18n="sampleBad"></button>
+        <button id="goodBtn" class="ghost sm" type="button" data-i18n="sampleGood"></button>
+        <button id="clearBtn" class="ghost sm" type="button" data-i18n="clear"></button>
+      </div>
+      <div id="status" class="status" role="status"></div>
+    </section>
+
+    <section class="card" aria-labelledby="pvTitle">
+      <div class="head"><h2 id="pvTitle" data-i18n="preview"></h2>
+        <div class="seg" role="group"><button class="on" data-dev="desktop" type="button" data-i18n="desktop"></button><button data-dev="mobile" type="button" data-i18n="mobile"></button></div></div>
+      <div class="pvwrap" id="pvwrap"><iframe id="pv" sandbox="allow-same-origin" title="preview"></iframe></div>
+      <p class="muted small" data-i18n="previewNote"></p>
+    </section>
+  </div>
+
+  <section class="card" id="results" aria-labelledby="resTitle">
+    <div class="head"><h2 id="resTitle" data-i18n="scores"></h2>
+      <div class="row"><button id="mdBtn" class="ghost sm" type="button" data-i18n="exportMd"></button><button id="jsonBtn" class="ghost sm" type="button" data-i18n="exportJson"></button></div></div>
+    <div id="gauges" class="gauges"></div>
+    <div id="stats" class="stats"></div>
+    <p class="muted small" data-i18n="perfNote"></p>
+  </section>
+
+  <div class="grid2 bottom2">
+    <section class="card" aria-labelledby="isTitle">
+      <div class="head"><h2 id="isTitle" data-i18n="issues"></h2><div class="seg" id="catFilter" role="group"></div></div>
+      <div id="issues"></div>
+      <details class="passed"><summary data-i18n="passed"></summary><ul id="passed"></ul></details>
+    </section>
+    <section class="card ai" aria-labelledby="aiTitle">
+      <div class="head"><h2 id="aiTitle" data-i18n="ai"></h2><button id="aiBtn" class="primary sm" type="button" data-i18n="aiBtn"></button></div>
+      <div id="aiOut" class="muted" data-i18n="aiEmpty"></div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Website_Accessibility_Checker" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle"></h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model"></span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel"></button><button id="keySave" value="ok" class="primary" data-i18n="save"></button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script src="audit.js"></script>
+<script src="samples.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
